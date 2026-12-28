@@ -23,12 +23,12 @@
 </p>
 
 <p>
-  <strong>简体中文</strong> · <a href="README_EN.md">English</a>
+  <strong>简体中文</strong> · <a href="docs/README_ZH_TW.md">繁體中文</a> · <a href="README_EN.md">English</a> · <a href="docs/README_JA.md">日本語</a> · <a href="docs/README_KO.md">한국어</a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="#-为什么选择-wuwaclearview">方案对比</a> ·
   <a href="#-六大核心自研增强">核心特性</a> ·
   <a href="#-系统架构与渲染管线">技术架构</a> ·
-  <a href="#-快速开始">快速上手</a> ·
+  <a href="#-快速开始零门槛一键安装">快速上手</a> ·
   <a href="#-游戏内快捷键速查">快捷键</a> ·
   <a href="#-常见问题-faq">FAQ</a>
 </p>

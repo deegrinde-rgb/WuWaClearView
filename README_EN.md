@@ -23,7 +23,7 @@
 </p>
 
 <p>
-  <a href="README.md">简体中文</a> · <strong>English</strong>
+  <a href="README.md">简体中文</a> · <a href="docs/README_ZH_TW.md">繁體中文</a> · <strong>English</strong> · <a href="docs/README_JA.md">日本語</a> · <a href="docs/README_KO.md">한국어</a>
 </p>
 
 </div>

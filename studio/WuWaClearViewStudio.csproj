@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>WuWaClearViewStudio</AssemblyName>
+    <RootNamespace>WuWaClearViewStudio</RootNamespace>
+    <ApplicationIcon>Assets\app_icon.ico</ApplicationIcon>
+    <Version>1.2.0</Version>
+    <Company>WuWaClearView</Company>
+    <Product>WuWaClearView Studio — 鸣潮清视工坊</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app_icon.ico" />
+    <Resource Include="Assets\app_icon_256.png" />
+  </ItemGroup>
+</Project>

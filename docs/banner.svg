@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="WuWaClearView Studio Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070E1D"/>
+      <stop offset="50%" stop-color="#0C1933"/>
+      <stop offset="100%" stop-color="#111C3D"/>
+    </linearGradient>
+    <radialGradient id="cyanAura" cx="22%" cy="35%" r="52%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="violetAura" cx="84%" cy="72%" r="48%">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="goldAura" cx="17%" cy="50%" r="16%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lensGrad" x1="0%" y1="0%" x2="100%" y2="15%">
+      <stop offset="0%" stop-color="#CFFAFE"/>
+      <stop offset="48%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F0F9FF"/>
+      <stop offset="52%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#C7D2FE"/>
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#60A5FA" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.6"/>
+    </linearGradient>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- 背景卡片 -->
+  <rect x="2" y="2" width="1196" height="316" rx="22" fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="2"/>
+  <rect x="2" y="2" width="1196" height="316" rx="22" fill="url(#cyanAura)"/>
+  <rect x="2" y="2" width="1196" height="316" rx="22" fill="url(#violetAura)"/>
+  <rect x="2" y="2" width="1196" height="316" rx="22" fill="url(#goldAura)"/>
+
+  <!-- 极简科技星轨背景线 -->
+  <g opacity="0.22" fill="none" stroke="#7DD3FC">
+    <circle cx="205" cy="160" r="118" stroke-width="1"/>
+    <circle cx="205" cy="160" r="90" stroke-width="0.9" stroke-dasharray="6 8"/>
+    <line x1="205" y1="24" x2="205" y2="54" stroke-width="1.5"/>
+    <line x1="205" y1="266" x2="205" y2="296" stroke-width="1.5"/>
+  </g>
+  <g opacity="0.12" fill="none" stroke="#38BDF8" stroke-width="1">
+    <path d="M 350 250 Q 650 210 1160 265"/>
+    <path d="M 350 268 Q 720 232 1160 282"/>
+  </g>
+
+  <!-- 左侧核心徽标：清视之眼 + 3D 星声四芒星 -->
+  <g transform="translate(205, 160)">
+    <!-- 蓝宝石底座光圈 -->
+    <circle r="64" fill="#1E3A8A" fill-opacity="0.32" stroke="#7DD3FC" stroke-opacity="0.7" stroke-width="2"/>
+    <circle r="54" fill="none" stroke="#38BDF8" stroke-opacity="0.4" stroke-width="1"/>
+
+    <!-- 上下流线弯月透镜 -->
+    <path d="M -112 0 Q 0 -92 112 0 Q 0 -64 -112 0 Z" fill="url(#lensGrad)" filter="url(#softGlow)"/>
+    <path d="M -112 0 Q 0 92 112 0 Q 0 64 -112 0 Z" fill="url(#lensGrad)" opacity="0.92"/>
+
+    <!-- 3D 切面星声四芒星 -->
+    <polygon points="0,0 0,-70 -16,-16" fill="#FFFDF0"/>
+    <polygon points="0,0 0,-70 16,-16" fill="#FEF08A"/>
+    <polygon points="0,0 56,0 16,-16" fill="#FDE047"/>
+    <polygon points="0,0 56,0 16,16" fill="#EA9810"/>
+    <polygon points="0,0 0,70 16,16" fill="#D97706"/>
+    <polygon points="0,0 0,70 -16,16" fill="#F59E0B"/>
+    <polygon points="0,0 -56,0 -16,16" fill="#FBBF24"/>
+    <polygon points="0,0 -56,0 -16,-16" fill="#FEF9C3"/>
+    <circle r="10" fill="#FFFFFF" opacity="0.72" filter="url(#softGlow)"/>
+
+    <!-- 点缀星尘 -->
+    <polygon points="-86,-76 -84,-68 -76,-66 -84,-64 -86,-56 -88,-64 -96,-66 -88,-68" fill="#E0F2FE" opacity="0.9"/>
+    <polygon points="92,66 94,72 100,74 94,76 92,82 90,76 84,74 90,72" fill="#FDE047" opacity="0.88"/>
+  </g>
+
+  <!-- 右侧标题与核心卖点胶囊 -->
+  <g transform="translate(362, 108)">
+    <text x="0" y="0" font-family="'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif" font-size="52" font-weight="800" fill="url(#titleGrad)" letter-spacing="-0.8">
+      WuWaClearView
+    </text>
+    <rect x="415" y="-36" width="128" height="34" rx="17" fill="#13294B" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1.4"/>
+    <text x="479" y="-14" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="700" fill="#38BDF8">
+      STUDIO v1.2
+    </text>
+
+    <text x="2" y="42" font-family="'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif" font-size="21" font-weight="600" fill="#CBD5E1">
+      《鸣潮》原生 DirectX 12 满帧视角反虚化引擎 · 一体化清视工坊
+    </text>
+    <text x="2" y="72" font-family="'Segoe UI', system-ui, sans-serif" font-size="14.5" fill="#94A3B8">
+      Native DX12 + DLSS Frame Gen · Persistent DXIL Disk Cache · Smart Menu Auto-Suspend · All-in-One WPF Studio
+    </text>
+
+    <!-- 底部特性标签组 -->
+    <g transform="translate(0, 102)" font-family="'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13" font-weight="600">
+      <rect x="0" y="0" width="152" height="32" rx="8" fill="#0F2942" stroke="#38BDF8" stroke-opacity="0.45"/>
+      <text x="76" y="21" text-anchor="middle" fill="#7DD3FC">DX12 + DLSS 满帧</text>
+
+      <rect x="166" y="0" width="166" height="32" rx="8" fill="#0F2D2A" stroke="#34D399" stroke-opacity="0.45"/>
+      <text x="249" y="21" text-anchor="middle" fill="#6EE7B7">DXIL 磁盘持久化缓存</text>
+
+      <rect x="346" y="0" width="180" height="32" rx="8" fill="#2A2112" stroke="#F59E0B" stroke-opacity="0.45"/>
+      <text x="436" y="21" text-anchor="middle" fill="#FDE68A">角色/武器菜单防挡镜头</text>
+
+      <rect x="540" y="0" width="174" height="32" rx="8" fill="#1E1B4B" stroke="#818CF8" stroke-opacity="0.45"/>
+      <text x="627" y="21" text-anchor="middle" fill="#C7D2FE">一键鉴赏与画质通透</text>
+    </g>
+  </g>
+</svg>

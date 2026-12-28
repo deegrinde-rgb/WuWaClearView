@@ -1,0 +1,56 @@
+name: Release Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Windows x64 Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 6.0 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+
+      - name: Build Addon + Studio All-in-One Package
+        shell: pwsh
+        run: |
+          .\build_studio_all.ps1
+
+      - name: Assemble Release Archives & Checksums
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if (-not $tag -or $tag -eq 'main') { $tag = 'v1.2.0' }
+          New-Item -ItemType Directory -Force -Path release_out | Out-Null
+
+          $addonZip = "release_out\WuWaClearView-Addon-$tag-win64.zip"
+          $studioZip = "release_out\WuWaClearView-Studio-$tag-win64.zip"
+
+          Compress-Archive -Path 'dist\WuWaClearView\*' -DestinationPath $addonZip -Force
+          Compress-Archive -Path 'dist\WuWaClearViewStudio\*' -DestinationPath $studioZip -Force
+
+          Get-FileHash -Algorithm SHA256 $addonZip, $studioZip | ForEach-Object {
+            "$($_.Hash.ToLowerInvariant())  $(Split-Path -Leaf $_.Path)"
+          } | Out-File -FilePath 'release_out\SHA256SUMS.txt' -Encoding ascii
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          generate_release_notes: true
+          files: |
+            release_out/WuWaClearView-Addon-*-win64.zip
+            release_out/WuWaClearView-Studio-*-win64.zip
+            release_out/SHA256SUMS.txt

@@ -1,0 +1,41 @@
+name: Build & Test (Windows x64)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: C++20 Addon (19 CTests) + .NET 6 Studio
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 6.0 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+
+      - name: Build C++20 Addon & Run All 19 CTest Suites
+        shell: pwsh
+        run: |
+          .\build_windows.ps1
+
+      - name: Build WuWaClearView Studio (WPF)
+        shell: pwsh
+        run: |
+          dotnet publish studio\WuWaClearViewStudio.csproj -c Release -r win-x64 --no-self-contained -o dist\WuWaClearViewStudio
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: WuWaClearView-CI-Artifacts
+          path: |
+            dist/WuWaClearView/
+            dist/WuWaClearViewStudio/
+          retention-days: 7

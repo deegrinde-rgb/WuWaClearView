@@ -65,8 +65,19 @@ $dxcRuntimeDir = (Get-ChildItem -Path (Join-Path $deps 'dxc-bin') -Recurse -Filt
 
 if (Test-Path $build) { Remove-Item -Recurse -Force -LiteralPath $build }
 
-Write-Host 'Configuring Visual Studio 17 2022 (x64)...'
-& $cmakeExe -S $root -B $build -G 'Visual Studio 17 2022' -A x64 `
+# 自动探测已安装的 Visual Studio 版本，避免硬编码单一代号导致不同 Runner / VS 版本配置失败
+$cmakeGenArgs = @()
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+if (Test-Path $vswhere) {
+    $vsMajor = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property catalog_productLineVersion | Select-Object -First 1)
+    if ($vsMajor -eq '2022') {
+        $cmakeGenArgs = @('-G', 'Visual Studio 17 2022')
+    } elseif ($vsMajor -eq '2019') {
+        $cmakeGenArgs = @('-G', 'Visual Studio 16 2019')
+    }
+}
+Write-Host ("Configuring CMake (x64) " + ($cmakeGenArgs -join ' ') + "...")
+& $cmakeExe -S $root -B $build @cmakeGenArgs -A x64 `
     "-DRESHADE_INCLUDE_DIR=$reshadeInclude" `
     "-DDXC_INCLUDE_DIR=$dxcInclude" `
     "-DDXC_RUNTIME_DIR=$dxcRuntimeDir" `

@@ -4,10 +4,10 @@
 
 <br />
 
-<h3>面向《鸣潮》的原生 DirectX 12 满帧视角反虚化引擎 · 一体化清视桌面工坊</h3>
+<h3>鸣潮视角反虚化插件（WuWaClearView）</h3>
 
 <p>
-  <strong>零 DX11 降级 · 完整保留 DLSS 帧生成 · DXIL 磁盘缓存 · 武器培养防挡镜头 · 一键鉴赏拍照</strong>
+  <strong>下载单个 EXE 一键安装生效 · 原生 DX12 + DLSS 满帧 · DXIL 磁盘缓存 · 武器培养防挡镜头</strong>
 </p>
 
 <p>
@@ -45,15 +45,15 @@
 
 **WuWaClearView** 基于优秀开源项目 [WuwaTFR v1.2.2](https://github.com/wuwatfr/wuthering-waves-transparency-filter-remover)（`GPL-3.0-only`）深度重构与创新扩展，专为**追求极致满帧、不折腾换装启动器、注重拍照鉴赏与日常无痛体验**的玩家打造：
 
-| 对比维度 | 游戏原版 | DX11 换装生态 (WWMI / RabbitFX) | 上游 WuwaTFR v1.2.2 | **WuWaClearView Studio (本项目)** |
+| 对比维度 | 游戏原版 | DX11 换装生态 (WWMI / RabbitFX) | 上游 WuwaTFR v1.2.2 | **鸣潮视角反虚化插件 (本项目)** |
 | :--- | :---: | :---: | :---: | :---: |
 | **原生 DX12 + DLSS 帧生成** | ✅ 满帧 | ❌ 强制降级 DX11（掉帧严重） | ✅ 满帧 | ✅ **满帧零降级** |
 | **无需第三方启动器** | ✅ | ❌ 每次需经专用启动器 | ✅ | ✅ **官方启动器直接进** |
+| **零门槛安装体验** | — | ⚠️ 需配置多款插件 | ❌ 需手动放 DLL / 改 INI | ✅ **单文件 EXE 一键自动安装** |
 | **持久化 DXIL 磁盘缓存** | — | ❌ | ❌ 每次重启重编译 | ✅ **毫秒直载（实测 1,700+ PS 缓存）** |
 | **武器/角色培养防挡镜头** | ✅ | ⚠️ 依赖手动开关 | ❌ 培养页易挡武器特写 | ✅ **LGUI 智能检测自动暂停 + 零值保护** |
 | **双档位防穿模热切换** | ❌ | ⚠️ 仅开关 | ❌ 仅 1.0 全实心 | ✅ **全实心 (`1.0`) / 柔和防穿模 (`0.5`) 毫秒切换** |
 | **一键鉴赏模式 + 中文提示** | ❌ | ⚠️ 需多键组合 | ❌ 无全局快捷键 | ✅ **`F8` 一键全开 + 1.8s 极简中文 Toast** |
-| **图形化桌面管理工坊** | — | ✅ | ❌ 需手动放 DLL / 改 INI | ✅ **一体化暗夜 WPF Studio + 自研轻滤镜** |
 
 ---
 
@@ -79,11 +79,11 @@
 - 仅当《鸣潮》处于前台焦点窗口时采用边沿触发，切窗聊天零误触。
 - 按下 **`F8`** 一键开启「鉴赏/拍照模式」（自动联动：`完全实心反虚化` + `隐藏右下角 UID` + `移除水下马赛克`），再按一次精准恢复切换前的日常配置，并在右上角弹出 1.8 秒极简半透明中文状态浮层。
 
-### 5. 🖥️ WuWaClearView Studio — 一体化暗夜清视桌面工坊 (`.NET 6 WPF`)
-告别手动拷贝文件与记事本改配置，一个现代化桌面端搞定全生命周期：
-- **自动环境探测与 DX12 守护**：自动定位《鸣潮》目录与客户端版本，一键检测并清除残留的 `-dx11` 启动参数；大版本更新时自动弹出提醒。
-- **一键部署 / 保险箱暂停 / 纯净卸载**：联机或版本大更排查时一键暂存切回 100% 原版，随后一键无损恢复。
-- **画质通透与 ReShade 中文化工坊**：一键开启 ReShade 简体中文界面（自动配置微软雅黑防方块字），集成两款零外部依赖自研轻量 `.fx` 滤镜：
+### 5. 🖥️ 零门槛单文件一键安装与可视化管理端
+告别解压、装运行库、手工搬 DLL 与记事本改配置——**从 Releases 下载唯一一个 `.exe`，双击即可完成全部操作**：
+- **真·零门槛一键安装**：内置独立运行环境、DX12 插件与滤镜载荷；点击「一键安装并生效」后自动全盘/注册表探测《鸣潮》目录、自动恢复原生 DX12、自动从 ReShade 官网实时拉取并提取官方签名 `Full Add-on Support` 核心、自动配置简体中文界面。
+- **保险箱暂停 / 纯净卸载**：联机或版本大更排查时一键暂存切回 100% 原版，随后一键无损恢复。
+- **画质通透与 ReShade 中文化**：一键开启 ReShade 简体中文界面（微软雅黑防方块字），集成两款零外部依赖自研轻量 `.fx` 滤镜：
   - [`WuWa_ClearSharpen.fx`](shaders/WuWa_ClearSharpen.fx) — 对比度自适应锐化（抵消 TAA / DLSS 软糊感，几乎零开销）
   - [`WuWa_ClearClarity.fx`](shaders/WuWa_ClearClarity.fx) — 轻度通透去灰 + 肤色保护型自然鲜明度
   - 安全 `Engine.ini` 清晰度伴侣（去动态模糊 / 去边缘色差 / 16x 各向异性过滤，首次修改自动备份、随时一键还原）
@@ -139,22 +139,24 @@ flowchart LR
 
 ---
 
-## 🚀 快速开始
+## 🚀 快速开始（零门槛一键安装）
 
-### 方式一：下载 Release 预编译包（推荐日常使用）
+### 方式一：下载单文件 `.exe` 直接安装（推荐所有玩家）
 
-1. 前往本仓库 [Releases](https://github.com/deegrinde-rgb/WuWaClearView/releases) 页面下载最新的 `WuWaClearView-Studio-v*.zip` 并解压到任意英文或中文目录。
-2. 前往 ReShade 官网 [reshade.me](https://reshade.me/) 下载 **ReShade (`with full add-on support` 版本)**（本开源仓库遵循合规原则，不直接内置第三方 ReShade 二进制）：
-   - 将提取出的 `dxgi.dll` 放到解压目录的 `runtime\dxgi.dll`（或先用 ReShade 安装器选择《鸣潮》`Client-Win64-Shipping.exe` 的 DirectX 12 模式）。
-3. 双击运行 **`WuWaClearViewStudio.exe`**：
-   - 自动识别你的《鸣潮》安装目录 → 点击 **「一键部署 / 更新」** → 直接用官方启动器启动游戏即可享受满帧清视体验！
+无需解压压缩包、无需安装 `.NET` 运行库、无需手动去官网找 ReShade：
+
+1. 前往 [Releases 最新版本页面](https://github.com/deegrinde-rgb/WuWaClearView/releases/latest) 下载 **`WuWaClearView-Setup-v1.2.0.exe`**。
+2. 直接双击运行 → 软件自动定位你的《鸣潮》目录 → 点击 **「一键安装并生效」**（自动恢复 DX12、自动从 ReShade 官网获取 Add-on 核心、自动配置简体中文与反虚化插件）。
+3. 直接用官方启动器正常进入游戏即可生效！
+
+> **离线环境兜底**：如果电脑暂时无法直连 `reshade.me`，可点软件内的「离线导入 ReShade」，选择你本地的 `ReShade_Setup_*_Addon.exe` 或 `dxgi.dll` 同样可一键完成。
 
 ### 方式二：从源码一键全量构建（开发者 / 审计党）
 
 #### 环境要求
 - Windows 10 / 11 (x64)
 - Visual Studio 2022 或 Visual Studio 2022 Build Tools（含 C++ 桌面开发与 Windows SDK）
-- [.NET 6.0 SDK](https://dotnet.microsoft.com/download/dotnet/6.0)（用于编译 WPF Studio 桌面端）
+- [.NET 6.0 SDK](https://dotnet.microsoft.com/download/dotnet/6.0)
 
 #### 构建命令
 
@@ -166,14 +168,11 @@ cd WuWaClearView
 # 2. 仅构建 C++20 插件并运行全部 19 项 CTest 单元测试（自动拉取固定版本依赖）
 .\build_windows.ps1
 
-# 3. 一键全量构建 C++20 插件 + WuWaClearView Studio 桌面端
+# 3. 一键全量构建 C++20 插件 + 单文件自包含零门槛安装器 (dist\WuWaClearView-Setup.exe)
 .\build_studio_all.ps1
-
-# 可选：若本地已有官方 ReShade dxgi.dll，可一并打入本地 runtime/
-.\build_studio_all.ps1 -ReShadeDxgiPath "path\to\dxgi.dll"
 ```
 
-构建完成后，全部产物位于 `dist\WuWaClearView\`（独立插件包）和 `dist\WuWaClearViewStudio\`（一体化桌面端）。
+构建完成后，全部产物位于 `dist\WuWaClearView-Setup.exe`（零依赖单文件安装器）和 `dist\WuWaClearView\`（独立插件包）。
 
 ---
 

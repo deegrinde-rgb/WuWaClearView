@@ -5,15 +5,31 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>WuWaClearViewStudio</AssemblyName>
+    <AssemblyName>WuWaClearView</AssemblyName>
     <RootNamespace>WuWaClearViewStudio</RootNamespace>
     <ApplicationIcon>Assets\app_icon.ico</ApplicationIcon>
     <Version>1.2.0</Version>
     <Company>WuWaClearView</Company>
-    <Product>WuWaClearView Studio — 鸣潮清视工坊</Product>
+    <Product>鸣潮视角反虚化插件</Product>
+    <Description>鸣潮原生 DirectX 12 满帧视角反虚化一键安装与管理工具</Description>
   </PropertyGroup>
+
   <ItemGroup>
     <Resource Include="Assets\app_icon.ico" />
     <Resource Include="Assets\app_icon_256.png" />
+  </ItemGroup>
+
+  <!-- 单文件自包含发布时，自动将编译好的插件、DXC 引擎、自研滤镜与开源协议封入唯一 EXE -->
+  <ItemGroup Condition="'$(EmbeddedPayloadDir)' != '' and Exists('$(EmbeddedPayloadDir)')">
+    <EmbeddedResource Include="$(EmbeddedPayloadDir)\WuWaClearView.addon64" LogicalName="Payload/WuWaClearView.addon64" />
+    <EmbeddedResource Include="$(EmbeddedPayloadDir)\WuWaClearView.dxcompiler.dll" LogicalName="Payload/WuWaClearView.dxcompiler.dll" />
+    <EmbeddedResource Include="$(EmbeddedPayloadDir)\WuWaClearView.ini" LogicalName="Payload/WuWaClearView.ini" />
+    <EmbeddedResource Include="$(EmbeddedPayloadDir)\LICENSE" LogicalName="Payload/LICENSE" Condition="Exists('$(EmbeddedPayloadDir)\LICENSE')" />
+    <EmbeddedResource Include="$(EmbeddedPayloadDir)\NOTICE" LogicalName="Payload/NOTICE" Condition="Exists('$(EmbeddedPayloadDir)\NOTICE')" />
+    <EmbeddedResource Include="$(EmbeddedPayloadDir)\LICENSE-LLVM.txt" LogicalName="Payload/LICENSE-LLVM.txt" Condition="Exists('$(EmbeddedPayloadDir)\LICENSE-LLVM.txt')" />
+    <EmbeddedResource Include="$(EmbeddedPayloadDir)\LICENSE-MIT.txt" LogicalName="Payload/LICENSE-MIT.txt" Condition="Exists('$(EmbeddedPayloadDir)\LICENSE-MIT.txt')" />
+    <EmbeddedResource Include="$(EmbeddedPayloadDir)\LICENSE-MS.txt" LogicalName="Payload/LICENSE-MS.txt" Condition="Exists('$(EmbeddedPayloadDir)\LICENSE-MS.txt')" />
+    <EmbeddedResource Include="$(EmbeddedPayloadDir)\shaders\WuWa_ClearSharpen.fx" LogicalName="Payload/shaders/WuWa_ClearSharpen.fx" Condition="Exists('$(EmbeddedPayloadDir)\shaders\WuWa_ClearSharpen.fx')" />
+    <EmbeddedResource Include="$(EmbeddedPayloadDir)\shaders\WuWa_ClearClarity.fx" LogicalName="Payload/shaders/WuWa_ClearClarity.fx" Condition="Exists('$(EmbeddedPayloadDir)\shaders\WuWa_ClearClarity.fx')" />
   </ItemGroup>
 </Project>

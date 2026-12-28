@@ -4,10 +4,10 @@
 
 <br />
 
-<h3>Native DirectX 12 Anti-Transparency Engine &amp; All-in-One Desktop Studio for Wuthering Waves</h3>
+<h3>Wuthering Waves Anti-Transparency Plugin (WuWaClearView)</h3>
 
 <p>
-  <strong>Zero DX11 Downgrade · Full DLSS Frame Gen · Persistent DXIL Disk Cache · Smart Menu Auto-Suspend · One-Click Photo Mode</strong>
+  <strong>Zero-Setup Single-File EXE · Native DX12 + DLSS Frame Gen · Persistent DXIL Cache · Smart Menu Auto-Suspend</strong>
 </p>
 
 <p>
@@ -53,7 +53,13 @@ Unlike DX11 model-importer frameworks (which force-downgrade Wuthering Waves to 
 6. **Strict Fail-Closed Verification & 19 Automated CTest Suites**
    - Zero memory reading/writing, zero anti-cheat bypass; any DXIL analysis or validation failure safely falls back to the original shader.
 
-## 🚀 Build From Source
+## 🚀 Quick Start (Zero-Setup EXE)
+
+1. Download **`WuWaClearView-Setup-v1.2.0.exe`** from [Releases](https://github.com/deegrinde-rgb/WuWaClearView/releases/latest) — no archive extraction and no `.NET` runtime installation required.
+2. Double-click to launch → click **"一键安装并生效" (One-Click Install)** — the installer automatically detects your game directory, restores native DX12, fetches and extracts the official ReShade (`Full Add-on Support`) `ReShade64.dll` directly from `reshade.me`, and deploys the plugin + Chinese UI configuration.
+3. Launch Wuthering Waves normally via the official launcher.
+
+## 🛠️ Build From Source
 
 Prerequisites: Windows 10/11 (x64), Visual Studio 2022 (or Build Tools with C++ workload), and .NET 6.0 SDK.
 
@@ -64,11 +70,9 @@ cd WuWaClearView
 # Build C++20 addon and run all 19 CTest suites (including live DXC 1.9 validation)
 .\build_windows.ps1
 
-# Build both the C++20 addon and WuWaClearView Studio
+# Build both the C++20 addon and the self-contained single-file installer (dist\WuWaClearView-Setup.exe)
 .\build_studio_all.ps1
 ```
-
-> **Note on ReShade Binary**: This open-source repository intentionally does not bundle third-party ReShade binaries (`dxgi.dll`). Please obtain official ReShade **with full add-on support** from [reshade.me](https://reshade.me/) and place `dxgi.dll` in `_vendor_reshade\dxgi.dll` (or pass `-ReShadeDxgiPath`).
 
 ## 📜 License & Attribution
 

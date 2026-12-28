@@ -9,7 +9,7 @@ on:
 
 jobs:
   build-and-test:
-    name: C++20 Addon (19 CTests) + .NET 6 Studio
+    name: C++20 Addon (19 CTests) + Single-File Installer
     runs-on: windows-2022
 
     steps:
@@ -21,21 +21,16 @@ jobs:
         with:
           dotnet-version: '6.0.x'
 
-      - name: Build C++20 Addon & Run All 19 CTest Suites
+      - name: Build C++20 Addon (19 CTests) & Single-File Installer EXE
         shell: pwsh
         run: |
-          .\build_windows.ps1
-
-      - name: Build WuWaClearView Studio (WPF)
-        shell: pwsh
-        run: |
-          dotnet publish studio\WuWaClearViewStudio.csproj -c Release -r win-x64 --no-self-contained -o dist\WuWaClearViewStudio
+          .\build_studio_all.ps1
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: WuWaClearView-CI-Artifacts
           path: |
+            dist/WuWaClearView-Setup.exe
             dist/WuWaClearView/
-            dist/WuWaClearViewStudio/
           retention-days: 7

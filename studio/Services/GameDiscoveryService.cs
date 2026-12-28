@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using Microsoft.Win32;
 
 namespace WuWaClearViewStudio.Services;
 
@@ -36,22 +37,87 @@ public static class GameDiscoveryService
         if (!string.IsNullOrWhiteSpace(saved.LastGameRoot) && TryResolve(saved.LastGameRoot).IsValid)
             return saved.LastGameRoot;
 
-        string[] candidates =
+        // 1) 优先从 Windows 注册表卸载信息精准探测《鸣潮》安装目录
+        foreach (var regPath in ProbeRegistryInstallPaths())
         {
-            @"E:\鸣潮\Wuthering Waves",
-            @"D:\鸣潮\Wuthering Waves",
-            @"C:\Wuthering Waves",
-            @"D:\Wuthering Waves",
-            @"E:\Wuthering Waves",
-            @"F:\Wuthering Waves",
-            @"D:\Program Files\Wuthering Waves",
-            @"C:\Program Files\Wuthering Waves",
-        };
-        foreach (var path in candidates)
-        {
-            if (TryResolve(path).IsValid) return path;
+            var resolved = TryResolve(regPath);
+            if (resolved.IsValid) return resolved.RootFolder;
         }
+
+        // 2) 全盘扫描全部本地固定磁盘的常见安装目录
+        string[] subPatterns =
+        {
+            @"Wuthering Waves",
+            @"鸣潮\Wuthering Waves",
+            @"鸣潮",
+            @"Games\Wuthering Waves",
+            @"Games\鸣潮\Wuthering Waves",
+            @"Program Files\Wuthering Waves",
+            @"Program Files (x86)\Wuthering Waves",
+            @"WeGameApps\rail_apps\鸣潮(2002137)",
+            @"Epic Games\WutheringWaves",
+        };
+
+        try
+        {
+            foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady && d.DriveType == DriveType.Fixed))
+            {
+                string root = drive.RootDirectory.FullName;
+                foreach (var sub in subPatterns)
+                {
+                    string candidate = Path.Combine(root, sub);
+                    var resolved = TryResolve(candidate);
+                    if (resolved.IsValid) return resolved.RootFolder;
+                }
+            }
+        }
+        catch { }
+
         return "";
+    }
+
+    private static IEnumerable<string> ProbeRegistryInstallPaths()
+    {
+        var found = new List<string>();
+        string[] uninstallKeys =
+        {
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
+            @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
+        };
+
+        foreach (var rootKey in new[] { Registry.LocalMachine, Registry.CurrentUser })
+        {
+            foreach (var keyPath in uninstallKeys)
+            {
+                try
+                {
+                    using var parent = rootKey.OpenSubKey(keyPath);
+                    if (parent == null) continue;
+                    foreach (var subName in parent.GetSubKeyNames())
+                    {
+                        using var sub = parent.OpenSubKey(subName);
+                        if (sub == null) continue;
+                        string display = sub.GetValue("DisplayName")?.ToString() ?? "";
+                        if (!display.Contains("Wuthering Waves", StringComparison.OrdinalIgnoreCase) &&
+                            !display.Contains("鸣潮", StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        string? loc = sub.GetValue("InstallLocation")?.ToString();
+                        if (!string.IsNullOrWhiteSpace(loc)) found.Add(loc.Trim('"'));
+
+                        string? icon = sub.GetValue("DisplayIcon")?.ToString();
+                        if (!string.IsNullOrWhiteSpace(icon))
+                        {
+                            string clean = icon.Split(',')[0].Trim('"');
+                            string? dir = Path.GetDirectoryName(clean);
+                            if (!string.IsNullOrWhiteSpace(dir)) found.Add(dir);
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+        return found.Distinct(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>

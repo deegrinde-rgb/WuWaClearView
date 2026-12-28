@@ -294,13 +294,79 @@ public partial class MainWindow : Window
         }
     }
 
-    private void DeployBtn_Click(object sender, RoutedEventArgs e)
+    private async void DeployBtn_Click(object sender, RoutedEventArgs e)
     {
         _env = GameDiscoveryService.TryResolve(GamePathBox.Text.Trim());
-        var (ok, msg) = _bundle.DeployAll(_env, CollectAntiFadeConfigFromUi(), CollectVisualsFromUi());
+        if (!_env.IsValid)
+        {
+            const string msg = "请先选择有效的《鸣潮》安装目录（可点击「浏览」选择游戏文件夹或 launcher.exe）。";
+            SetStatus(msg, true);
+            MessageBox.Show(this, msg, "目录未选择", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        DeployBtn.IsEnabled = false;
+        PauseResumeBtn.IsEnabled = false;
+        UninstallBtn.IsEnabled = false;
+        ImportReShadeBtn.IsEnabled = false;
+        InstallProgressPanel.Visibility = Visibility.Visible;
+        InstallProgressBar.Value = 4;
+        InstallProgressPct.Text = "4%";
+        InstallProgressText.Text = "正在初始化安装环境...";
+
+        var progress = new Progress<(int Percent, string Status)>(p =>
+        {
+            InstallProgressBar.Value = Math.Clamp(p.Percent, 0, 100);
+            InstallProgressPct.Text = $"{Math.Clamp(p.Percent, 0, 100)}%";
+            InstallProgressText.Text = p.Status;
+            SetStatus(p.Status);
+        });
+
+        var cfg = CollectAntiFadeConfigFromUi();
+        var visuals = CollectVisualsFromUi();
+        var (ok, resultMsg) = await _bundle.DeployAllAsync(_env, cfg, visuals, progress);
+
+        InstallProgressPanel.Visibility = Visibility.Collapsed;
+        DeployBtn.IsEnabled = true;
+        PauseResumeBtn.IsEnabled = true;
+        UninstallBtn.IsEnabled = true;
+        ImportReShadeBtn.IsEnabled = true;
+
         RefreshAllState();
-        SetStatus(msg, !ok);
-        if (!ok) MessageBox.Show(this, msg, "部署提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+        SetStatus(resultMsg, !ok);
+
+        if (ok)
+        {
+            MessageBox.Show(
+                this,
+                "鸣潮视角反虚化插件已安装并生效！\n\n" +
+                "• 直接通过官方启动器进入游戏即可享受 DX12 满帧反虚化。\n" +
+                "• 游戏内快捷键：F8 一键拍照鉴赏  |  F9 切换实心/柔和/关闭  |  F10 隐藏 UID  |  Home 打开中文面板。",
+                "安装成功",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        else
+        {
+            MessageBox.Show(this, resultMsg, "安装提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void ImportReShadeBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "选择官方 ReShade_Setup_*_Addon.exe 或已提取的 dxgi.dll",
+            Filter = "ReShade 官方安装包或核心|ReShade_Setup*Addon*.exe;dxgi.dll;ReShade64.dll|所有文件|*.*",
+            CheckFileExists = true
+        };
+        if (dlg.ShowDialog(this) == true)
+        {
+            var (ok, msg) = _bundle.ImportLocalReShadeFile(dlg.FileName);
+            RefreshAllState();
+            SetStatus(msg, !ok);
+            if (!ok) MessageBox.Show(this, msg, "导入提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void PauseResumeBtn_Click(object sender, RoutedEventArgs e)

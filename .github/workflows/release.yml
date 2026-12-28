@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   release:
-    name: Build & Publish Windows x64 Release
+    name: Build & Publish Zero-Setup EXE Release
     runs-on: windows-2022
 
     steps:
@@ -23,34 +23,34 @@ jobs:
         with:
           dotnet-version: '6.0.x'
 
-      - name: Build Addon + Studio All-in-One Package
+      - name: Build Addon & Zero-Setup Single-File Installer EXE
         shell: pwsh
         run: |
           .\build_studio_all.ps1
 
-      - name: Assemble Release Archives & Checksums
+      - name: Assemble Release Assets & Checksums
         shell: pwsh
         run: |
           $tag = $env:GITHUB_REF_NAME
           if (-not $tag -or $tag -eq 'main') { $tag = 'v1.2.0' }
           New-Item -ItemType Directory -Force -Path release_out | Out-Null
 
+          $setupExe = "release_out\WuWaClearView-Setup-$tag.exe"
           $addonZip = "release_out\WuWaClearView-Addon-$tag-win64.zip"
-          $studioZip = "release_out\WuWaClearView-Studio-$tag-win64.zip"
 
+          Copy-Item -LiteralPath 'dist\WuWaClearView-Setup.exe' -Destination $setupExe -Force
           Compress-Archive -Path 'dist\WuWaClearView\*' -DestinationPath $addonZip -Force
-          Compress-Archive -Path 'dist\WuWaClearViewStudio\*' -DestinationPath $studioZip -Force
 
-          Get-FileHash -Algorithm SHA256 $addonZip, $studioZip | ForEach-Object {
+          Get-FileHash -Algorithm SHA256 $setupExe, $addonZip | ForEach-Object {
             "$($_.Hash.ToLowerInvariant())  $(Split-Path -Leaf $_.Path)"
           } | Out-File -FilePath 'release_out\SHA256SUMS.txt' -Encoding ascii
 
-      - name: Publish GitHub Release
+      - name: Publish GitHub Release Assets
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/v')
         with:
-          generate_release_notes: true
+          generate_release_notes: false
           files: |
+            release_out/WuWaClearView-Setup-*.exe
             release_out/WuWaClearView-Addon-*-win64.zip
-            release_out/WuWaClearView-Studio-*-win64.zip
             release_out/SHA256SUMS.txt

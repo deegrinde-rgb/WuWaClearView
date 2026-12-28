@@ -149,16 +149,16 @@
     <text x="0" y="0" font-family="'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif" font-size="52" font-weight="800" fill="url(#titleGrad)" letter-spacing="-0.8">
       WuWaClearView
     </text>
-    <rect x="444" y="-36" width="134" height="34" rx="17" fill="#0B2042" stroke="#7DD3FC" stroke-opacity="0.62" stroke-width="1.2"/>
-    <text x="511" y="-14" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="15.5" font-weight="700" fill="#E0F2FE">
-      STUDIO v1.2
+    <rect x="444" y="-36" width="96" height="34" rx="17" fill="#0B2042" stroke="#7DD3FC" stroke-opacity="0.62" stroke-width="1.2"/>
+    <text x="492" y="-14" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="15.5" font-weight="700" fill="#E0F2FE">
+      v1.2.0
     </text>
 
-    <text x="2" y="42" font-family="'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif" font-size="21" font-weight="600" fill="#E2E8F0">
-      《鸣潮》原生 DirectX 12 满帧视角反虚化引擎 · 一体化清视工坊
+    <text x="2" y="42" font-family="'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif" font-size="22" font-weight="600" fill="#E2E8F0">
+      鸣潮视角反虚化插件 · DX12 满帧一键安装
     </text>
     <text x="2" y="72" font-family="'Segoe UI', system-ui, sans-serif" font-size="14.5" fill="#94A3B8">
-      Native DX12 + DLSS Frame Gen · Persistent DXIL Disk Cache · Smart Menu Auto-Suspend · All-in-One WPF Studio
+      Native DX12 + DLSS Frame Gen · Persistent DXIL Cache · Smart Menu Auto-Suspend · Zero-Setup EXE
     </text>
 
     <!-- 统一清冷蓝色阶特性胶囊 -->

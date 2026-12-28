@@ -1,5 +1,9 @@
 using System.IO;
+using System.IO.Compression;
+using System.Net.Http;
+using System.Reflection;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 
 namespace WuWaClearViewStudio.Services;
 
@@ -8,6 +12,7 @@ public enum ComponentSyncStatus
     Missing,
     Outdated,
     Synced,
+    AutoDownloadReady,
     BundleMissing
 }
 
@@ -18,10 +23,11 @@ public sealed class ComponentCheckItem
     public ComponentSyncStatus Status { get; set; }
     public string StatusText => Status switch
     {
-        ComponentSyncStatus.Synced => "已同步最新",
-        ComponentSyncStatus.Outdated => "有新版本可同步",
-        ComponentSyncStatus.Missing => "未部署",
-        ComponentSyncStatus.BundleMissing => "软件内置包缺失",
+        ComponentSyncStatus.Synced => "已安装最新",
+        ComponentSyncStatus.Outdated => "有新版可更新",
+        ComponentSyncStatus.Missing => "未安装",
+        ComponentSyncStatus.AutoDownloadReady => "安装时自动获取官方版",
+        ComponentSyncStatus.BundleMissing => "内置载荷缺失",
         _ => "未知"
     };
 }
@@ -74,15 +80,20 @@ public sealed class VisualSettingsModel
 /// </summary>
 public sealed class RuntimeBundleService
 {
+    private const string FallbackReShadeAddonUrl = "https://reshade.me/downloads/ReShade_Setup_6.9.1_Addon.exe";
+    private static readonly HttpClient SharedHttp = CreateHttpClient();
+
     public string RuntimeBundleDir { get; }
     public string ShadersSourceDir { get; }
+    public string VendorCacheDir { get; }
     public string PauseVaultDir { get; }
     public string EngineBackupPath { get; }
+    public bool IsSingleFileEmbeddedMode { get; }
 
     private static readonly (string Display, string FileName)[] CoreBinaries =
     {
         ("ReShade Add-on 核心宿主", "dxgi.dll"),
-        ("WuWaClearView DX12 插件", "WuWaClearView.addon64"),
+        ("鸣潮视角反虚化 DX12 插件", "WuWaClearView.addon64"),
         ("DXC 着色器编解码引擎", "WuWaClearView.dxcompiler.dll"),
     };
 
@@ -91,13 +102,295 @@ public sealed class RuntimeBundleService
         "LICENSE", "NOTICE", "LICENSE-LLVM.txt", "LICENSE-MIT.txt", "LICENSE-MS.txt"
     };
 
+    private static HttpClient CreateHttpClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("WuWaClearView-Installer/1.2.0");
+        return client;
+    }
+
     public RuntimeBundleService()
     {
         string exeDir = AppContext.BaseDirectory;
-        RuntimeBundleDir = Path.Combine(exeDir, "runtime");
-        ShadersSourceDir = Path.Combine(RuntimeBundleDir, "shaders");
+        string localRuntime = Path.Combine(exeDir, "runtime");
+        VendorCacheDir = Path.Combine(GameDiscoveryService.StudioDataDirectory, "vendor");
         PauseVaultDir = Path.Combine(GameDiscoveryService.StudioDataDirectory, "pause_vault");
         EngineBackupPath = Path.Combine(GameDiscoveryService.StudioDataDirectory, "Engine.ini.backup");
+
+        bool hasEmbedded = Assembly.GetExecutingAssembly()
+            .GetManifestResourceNames()
+            .Any(n => n.Equals("Payload/WuWaClearView.addon64", StringComparison.OrdinalIgnoreCase));
+
+        if (File.Exists(Path.Combine(localRuntime, "WuWaClearView.addon64")))
+        {
+            RuntimeBundleDir = localRuntime;
+            IsSingleFileEmbeddedMode = false;
+        }
+        else if (hasEmbedded)
+        {
+            RuntimeBundleDir = Path.Combine(GameDiscoveryService.StudioDataDirectory, "runtime");
+            IsSingleFileEmbeddedMode = true;
+            EnsureEmbeddedPayloadExtracted();
+        }
+        else
+        {
+            RuntimeBundleDir = localRuntime;
+            IsSingleFileEmbeddedMode = false;
+        }
+
+        ShadersSourceDir = Path.Combine(RuntimeBundleDir, "shaders");
+        SyncCachedReShadeIfPresent();
+    }
+
+    private void EnsureEmbeddedPayloadExtracted()
+    {
+        Directory.CreateDirectory(RuntimeBundleDir);
+        Directory.CreateDirectory(Path.Combine(RuntimeBundleDir, "shaders"));
+        var asm = Assembly.GetExecutingAssembly();
+        foreach (var resName in asm.GetManifestResourceNames())
+        {
+            if (!resName.StartsWith("Payload/", StringComparison.Ordinal)) continue;
+            string relPath = resName.Substring("Payload/".Length).Replace('/', Path.DirectorySeparatorChar);
+            string dstPath = Path.Combine(RuntimeBundleDir, relPath);
+            string? dir = Path.GetDirectoryName(dstPath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+
+            using var stream = asm.GetManifestResourceStream(resName);
+            if (stream == null) continue;
+
+            // 仅当目标缺失或字节数/哈希变化时写出，保持零多余 I/O
+            bool needWrite = !File.Exists(dstPath) || new FileInfo(dstPath).Length != stream.Length;
+            if (!needWrite)
+            {
+                using var sha = SHA256.Create();
+                byte[] resHash = sha.ComputeHash(stream);
+                stream.Position = 0;
+                using var fsRead = File.OpenRead(dstPath);
+                byte[] fileHash = sha.ComputeHash(fsRead);
+                needWrite = !resHash.SequenceEqual(fileHash);
+            }
+            if (needWrite)
+            {
+                stream.Position = 0;
+                using var fs = File.Create(dstPath);
+                stream.CopyTo(fs);
+            }
+        }
+    }
+
+    private void SyncCachedReShadeIfPresent()
+    {
+        try
+        {
+            string runtimeDxgi = Path.Combine(RuntimeBundleDir, "dxgi.dll");
+            string cachedDxgi = Path.Combine(VendorCacheDir, "dxgi.dll");
+            if (!File.Exists(runtimeDxgi) && File.Exists(cachedDxgi))
+            {
+                Directory.CreateDirectory(RuntimeBundleDir);
+                File.Copy(cachedDxgi, runtimeDxgi, overwrite: true);
+            }
+        }
+        catch { }
+    }
+
+    public string? FindAvailableReShadeDxgi(GameEnvironmentInfo? env = null)
+    {
+        string runtimeDxgi = Path.Combine(RuntimeBundleDir, "dxgi.dll");
+        if (File.Exists(runtimeDxgi)) return runtimeDxgi;
+        string cachedDxgi = Path.Combine(VendorCacheDir, "dxgi.dll");
+        if (File.Exists(cachedDxgi)) return cachedDxgi;
+        if (env != null && env.IsValid)
+        {
+            string gameDxgi = Path.Combine(env.Win64Folder, "dxgi.dll");
+            if (File.Exists(gameDxgi) && IsValidPe64Dll(gameDxgi)) return gameDxgi;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// 零门槛自动从官方 reshade.me 获取最新 Full Add-on Support 版本并无损提取官方签名的 ReShade64.dll。
+    /// </summary>
+    public async Task<(bool Ok, string Message)> EnsureOfficialReShadeAsync(
+        GameEnvironmentInfo env,
+        IProgress<(int Percent, string Status)>? progress = null,
+        CancellationToken ct = default)
+    {
+        string runtimeDxgi = Path.Combine(RuntimeBundleDir, "dxgi.dll");
+        string? existing = FindAvailableReShadeDxgi(env);
+        if (existing != null)
+        {
+            Directory.CreateDirectory(RuntimeBundleDir);
+            if (!string.Equals(existing, runtimeDxgi, StringComparison.OrdinalIgnoreCase))
+                File.Copy(existing, runtimeDxgi, overwrite: true);
+            return (true, "已就绪本地官方 ReShade 核心");
+        }
+
+        try
+        {
+            progress?.Report((8, "正在连接 ReShade 官网解析最新 Full Add-on 版本..."));
+            string downloadUrl = FallbackReShadeAddonUrl;
+            try
+            {
+                string html = await SharedHttp.GetStringAsync("https://reshade.me/", ct);
+                var m = Regex.Match(html, @"downloads/ReShade_Setup_[0-9\.]+_Addon\.exe", RegexOptions.IgnoreCase);
+                if (m.Success)
+                    downloadUrl = "https://reshade.me/" + m.Value;
+            }
+            catch
+            {
+                // 首页解析超时时自动回退至已知官方直链
+            }
+
+            Directory.CreateDirectory(VendorCacheDir);
+            string tempInstaller = Path.Combine(VendorCacheDir, "ReShade_Setup_Addon.tmp.exe");
+
+            progress?.Report((15, $"正在下载官方 ReShade Add-on 安装包 ({Path.GetFileName(downloadUrl)})..."));
+            using (var resp = await SharedHttp.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, ct))
+            {
+                resp.EnsureSuccessStatusCode();
+                long total = resp.Content.Headers.ContentLength ?? -1;
+                await using var netStream = await resp.Content.ReadAsStreamAsync(ct);
+                await using var fileStream = File.Create(tempInstaller);
+                var buffer = new byte[65536];
+                long readTotal = 0;
+                int read;
+                while ((read = await netStream.ReadAsync(buffer, ct)) > 0)
+                {
+                    await fileStream.WriteAsync(buffer.AsMemory(0, read), ct);
+                    readTotal += read;
+                    if (total > 0)
+                    {
+                        int pct = 15 + (int)(readTotal * 65 / total);
+                        progress?.Report((pct, $"正在自动下载官方 ReShade 核心：{readTotal / 1024.0 / 1024.0:F1} / {total / 1024.0 / 1024.0:F1} MB"));
+                    }
+                }
+            }
+
+            progress?.Report((84, "正在无损提取官方签名 ReShade64.dll → dxgi.dll..."));
+            string cachedDxgi = Path.Combine(VendorCacheDir, "dxgi.dll");
+            var (extractOk, extractMsg) = ExtractReShade64FromOfficialExe(tempInstaller, cachedDxgi);
+            try { File.Delete(tempInstaller); } catch { }
+
+            if (!extractOk)
+                return (false, extractMsg);
+
+            Directory.CreateDirectory(RuntimeBundleDir);
+            File.Copy(cachedDxgi, runtimeDxgi, overwrite: true);
+            progress?.Report((90, "官方 ReShade Add-on 核心已准备完成！"));
+            return (true, "已自动获取并提取官方 ReShade Add-on 核心");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"自动获取 ReShade 官网核心失败（{ex.Message}）。可检查网络，或点击「手动导入 ReShade」选择本地 dxgi.dll / ReShade_Setup_*_Addon.exe。");
+        }
+    }
+
+    /// <summary>
+    /// 支持离线导入用户手动准备的 dxgi.dll 或官方 ReShade_Setup_*_Addon.exe。
+    /// </summary>
+    public (bool Ok, string Message) ImportLocalReShadeFile(string filePath)
+    {
+        if (!File.Exists(filePath)) return (false, "所选文件不存在。");
+        try
+        {
+            Directory.CreateDirectory(VendorCacheDir);
+            Directory.CreateDirectory(RuntimeBundleDir);
+            string cachedDxgi = Path.Combine(VendorCacheDir, "dxgi.dll");
+            string runtimeDxgi = Path.Combine(RuntimeBundleDir, "dxgi.dll");
+
+            if (filePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                var (ok, msg) = ExtractReShade64FromOfficialExe(filePath, cachedDxgi);
+                if (!ok) return (false, msg);
+            }
+            else if (IsValidPe64Dll(filePath))
+            {
+                File.Copy(filePath, cachedDxgi, overwrite: true);
+            }
+            else
+            {
+                return (false, "所选文件不是有效的 64 位 ReShade DLL 或官方安装包。");
+            }
+
+            File.Copy(cachedDxgi, runtimeDxgi, overwrite: true);
+            return (true, "已成功导入官方 ReShade Add-on 核心，现在可直接点击「一键安装并生效」！ ");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"导入失败：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 依据标准 ZIP EOCD (PK\x05\x06) 反向定位自解压偏移，纯 .NET 原生无损提取 ReShade64.dll。
+    /// </summary>
+    public static (bool Ok, string Message) ExtractReShade64FromOfficialExe(string installerExePath, string outputDllPath)
+    {
+        byte[] bytes = File.ReadAllBytes(installerExePath);
+        int minSearch = Math.Max(0, bytes.Length - 65557);
+        int eocd = -1;
+        for (int i = bytes.Length - 22; i >= minSearch; i--)
+        {
+            if (bytes[i] == 0x50 && bytes[i + 1] == 0x4B && bytes[i + 2] == 0x05 && bytes[i + 3] == 0x06)
+            {
+                eocd = i;
+                break;
+            }
+        }
+        if (eocd < 0)
+            return (false, "所选 ReShade 安装包中未找到有效内嵌归档结构。");
+
+        uint cdSize = BitConverter.ToUInt32(bytes, eocd + 12);
+        uint cdOffset = BitConverter.ToUInt32(bytes, eocd + 16);
+        long zipStart = eocd - (long)cdSize - cdOffset;
+        if (zipStart < 0 || zipStart >= bytes.Length)
+            return (false, "ReShade 自解压归档偏移校验失败。");
+
+        using var ms = new MemoryStream(bytes, (int)zipStart, bytes.Length - (int)zipStart, writable: false);
+        using var zip = new ZipArchive(ms, ZipArchiveMode.Read);
+        var entry = zip.Entries.FirstOrDefault(e =>
+            e.FullName.Equals("ReShade64.dll", StringComparison.OrdinalIgnoreCase) ||
+            e.Name.Equals("ReShade64.dll", StringComparison.OrdinalIgnoreCase));
+        if (entry == null)
+            return (false, "安装包中未找到 ReShade64.dll，请确认使用官方 Windows 安装包。");
+
+        string tempOut = outputDllPath + ".tmp";
+        using (var src = entry.Open())
+        using (var dst = File.Create(tempOut))
+        {
+            src.CopyTo(dst);
+        }
+        if (!IsValidPe64Dll(tempOut))
+        {
+            try { File.Delete(tempOut); } catch { }
+            return (false, "提取出的 ReShade64.dll 校验未通过。");
+        }
+        File.Move(tempOut, outputDllPath, overwrite: true);
+        return (true, "提取成功");
+    }
+
+    private static bool IsValidPe64Dll(string path)
+    {
+        try
+        {
+            using var fs = File.OpenRead(path);
+            if (fs.Length < 4096) return false;
+            var hdr = new byte[64];
+            if (fs.Read(hdr, 0, 64) != 64) return false;
+            if (hdr[0] != (byte)'M' || hdr[1] != (byte)'Z') return false;
+            int peOffset = BitConverter.ToInt32(hdr, 60);
+            if (peOffset < 64 || peOffset + 6 > fs.Length) return false;
+            fs.Position = peOffset;
+            var pe = new byte[6];
+            if (fs.Read(pe, 0, 6) != 6) return false;
+            // PE\0\0 + Machine AMD64 (0x8664)
+            return pe[0] == (byte)'P' && pe[1] == (byte)'E' && pe[2] == 0 && pe[3] == 0 &&
+                   BitConverter.ToUInt16(pe, 4) == 0x8664;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public DeploymentSummary InspectDeployment(GameEnvironmentInfo env)
@@ -118,7 +411,23 @@ public sealed class RuntimeBundleService
 
             if (!File.Exists(src))
             {
-                item.Status = ComponentSyncStatus.BundleMissing;
+                if (fileName.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (File.Exists(dst) && IsValidPe64Dll(dst))
+                    {
+                        presentCount++;
+                        syncedCount++;
+                        item.Status = ComponentSyncStatus.Synced;
+                    }
+                    else
+                    {
+                        item.Status = ComponentSyncStatus.AutoDownloadReady;
+                    }
+                }
+                else
+                {
+                    item.Status = ComponentSyncStatus.BundleMissing;
+                }
             }
             else if (!File.Exists(dst))
             {
@@ -152,6 +461,33 @@ public sealed class RuntimeBundleService
         summary.IsDeployed = presentCount == CoreBinaries.Length;
         summary.AllSynced = syncedCount == CoreBinaries.Length && File.Exists(iniDst);
         return summary;
+    }
+
+    public async Task<(bool Ok, string Message)> DeployAllAsync(
+        GameEnvironmentInfo env,
+        ClearViewConfigModel cfg,
+        VisualSettingsModel visuals,
+        IProgress<(int Percent, string Status)>? progress = null,
+        CancellationToken ct = default)
+    {
+        if (!env.IsValid) return (false, "游戏路径无效，请先选择正确的《鸣潮》目录。");
+        if (env.IsGameRunning) return (false, "检测到《鸣潮》正在运行，请先完全退出游戏后再执行安装。");
+
+        // 1) 自动确保原生 DirectX 12 模式开启
+        if (!env.IsDx12Mode)
+        {
+            progress?.Report((5, "检测到游戏处于 DX11 模式，正在自动切换回原生 DirectX 12..."));
+            GameDiscoveryService.ForceEnableDx12(env);
+        }
+
+        // 2) 自动确保官方 ReShade Add-on 核心就绪
+        var (rsOk, rsMsg) = await EnsureOfficialReShadeAsync(env, progress, ct);
+        if (!rsOk) return (false, rsMsg);
+
+        progress?.Report((94, "正在同步插件、DXC 引擎、中文化配置与自研滤镜..."));
+        var result = DeployAll(env, cfg, visuals);
+        if (result.Ok) progress?.Report((100, "安装完成！"));
+        return result;
     }
 
     public (bool Ok, string Message) DeployAll(GameEnvironmentInfo env, ClearViewConfigModel cfg, VisualSettingsModel visuals)
